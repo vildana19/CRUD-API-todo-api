@@ -1,6 +1,9 @@
 from fastapi import FastAPI, HTTPException, Response
 from pydantic import BaseModel
 from typing import Optional
+from database import get_connection, init_db
+
+init_db()
 
 app = FastAPI(
     title="Task API",
@@ -8,11 +11,11 @@ app = FastAPI(
     version="1.0"
 )
 
-tasks = [
-    {"id": 1, "title": "Configure DIST-I ACLs", "done": False},
-    {"id": 2, "title": "Make pizza", "done": True},
-    {"id": 3, "title": "Finish the thesis", "done": False}
-]
+#tasks = [
+#    {"id": 1, "title": "Configure DIST-I ACLs", "done": False},
+#    {"id": 2, "title": "Make pizza", "done": True},
+#    {"id": 3, "title": "Finish the thesis", "done": False}
+#]
 
 class TaskCreate(BaseModel):
     title: Optional[str] = None
