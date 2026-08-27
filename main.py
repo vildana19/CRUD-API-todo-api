@@ -11,12 +11,6 @@ app = FastAPI(
     version="1.0"
 )
 
-#tasks = [
-#    {"id": 1, "title": "Configure DIST-I ACLs", "done": False},
-#    {"id": 2, "title": "Make pizza", "done": True},
-#    {"id": 3, "title": "Finish the thesis", "done": False}
-#
-
 class TaskCreate(BaseModel):
     title: Optional[str] = None
 
@@ -70,23 +64,49 @@ def create_task(task: TaskCreate):
 
 @app.put("/tasks/{task_id}", summary="Update a task", description="Updates an existing task with the given title and/or done status.")
 def update_task(task_id: int, task_update: TaskUpdate):
-    for task in tasks:
-        if task["id"] == task_id:
-            if task_update.title is not None:
-                if not task_update.title.strip():
-                    raise HTTPException(status_code=400, detail="Title cannot be empty")
-                task["title"] = task_update.title
-            if task_update.done is not None:
-                task["done"] = task_update.done
-            if task_update.title is None and task_update.done is None:
-                raise HTTPException(status_code=400, detail="Nothing to update")
-            return task
-    raise HTTPException(status_code=404, detail=f"Task {task_id} not found")
+    conn = get_connection()
+    row = conn.execute("SELECT * FROM tasks WHERE id = ?", (task_id,)).fetchone()
+
+    if row is None:
+        conn.close()
+        raise HTTPException(status_code=404, detail=f"Task {task_id} not found")
+
+    if task_update.title is None and task_update.done is None:
+        conn.close()
+        raise HTTPException(status_code=400, detail="Nothing to update")
+
+    new_title = row["title"]
+    new_done = row["done"]
+
+    if task_update.title is not None:
+        if not task_update.title.strip():
+            conn.close()
+            raise HTTPException(status_code=400, detail="Title cannot be empty")
+        new_title = task_update.title
+
+    if task_update.done is not None:
+        new_done = 1 if task_update.done else 0
+
+    conn.execute(
+        "UPDATE tasks SET title = ?, done = ? WHERE id = ?",
+        (new_title, new_done, task_id)
+    )
+    conn.commit()
+    updated_row = conn.execute("SELECT * FROM tasks WHERE id = ?", (task_id,)).fetchone()
+    conn.close()
+    return dict(updated_row)
+
 
 @app.delete("/tasks/{task_id}", status_code=204, summary="Delete a task", description="Deletes an existing task by id, unknown id returns 404.")
 def delete_task(task_id: int):
-    for task in tasks:
-        if task["id"] == task_id:
-            tasks.remove(task)
-            return Response(status_code=204)
-    raise HTTPException(status_code=404, detail=f"Task {task_id} not found")
+    conn = get_connection()
+    row = conn.execute("SELECT * FROM tasks WHERE id = ?", (task_id,)).fetchone()
+
+    if row is None:
+        conn.close()
+        raise HTTPException(status_code=404, detail=f"Task {task_id} not found")
+
+    conn.execute("DELETE FROM tasks WHERE id = ?", (task_id,))
+    conn.commit()
+    conn.close()
+    return Response(status_code=204)
