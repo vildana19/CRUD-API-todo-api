@@ -1,6 +1,6 @@
 # Task API
 
-A simple in-memory CRUD API for managing tasks, built with FastAPI. This project was created as part of the FlyRank Internship, Backend Track. Week 2, Assignment A1.
+A simple CRUD API for managing tasks, built with FastAPI and backed by a SQLite database. This project was created as part of the FlyRank Internship, Backend Track — Week 2 Assignment A1 (build the API) and Week 3 Assignment A2 (connect it to SQLite).
 
 ## Installattion
 
@@ -34,18 +34,21 @@ Install the required dependencies:
 ```bash
 pip install "fastapi[standard]"
 ```
+
 ## Run the application
 
 Start the development server with:
 
 ```bash
-fastapi dev main.py
+uvicorn main:app --reload
 ```
 
 Once the server is running, open:
 
 - http://127.0.0.1:8000
 - http://127.0.0.1:8000/docs (Swagger UI)
+
+On first run, the `tasks.db` database file, the `tasks` table, and 3 example tasks are created automatically.
 
 ---
 
@@ -87,7 +90,7 @@ content-type: application/json
 {"id":4,"title":"Buy milk","done":false}
 ```
 
-> **Windows PowerShell note:** `curl.exe` may have trouble with escaped quotation marks when using the `-d` option directly. The most reliable approach is to save the JSON body into a file (for example `body.json`) and reference it using `-d "@body.json"`.
+> **Windows PowerShell note:** `curl.exe` may have trouble with escaped quotation marks when using the `-d` option directly. The most reliable approach is to save the JSON body into a file (for example `body.json`) and reference it using `-d "@body.json"`, or use PowerShell's `Invoke-RestMethod` with single-quoted JSON instead.
 
 ---
 
@@ -95,8 +98,37 @@ content-type: application/json
 
 ![Swagger UI](swagger-screenshot.png)
 
+---
+
+## Database
+
+This project uses SQLite (`tasks.db`) instead of an in-memory list to store tasks.
+
+- **Why SQLite:** it's a single file, requires no separate server or installation, and — most importantly — data survives a server restart.
+- **Where the database lives:** `tasks.db`, created automatically on first run. It is git-ignored, so a fresh clone always starts with a clean, empty database that gets seeded automatically.
+- **How to run:**
+```bash
+  uvicorn main:app --reload
+```
+  On first run, the `tasks` table and 3 example tasks are created automatically.
+
+## Example SQL query (Stage 4)
+
+Ran in DB Browser for SQLite:
+```sql
+SELECT COUNT(*) FROM tasks;
+```
+Returned: `3`
+
+## Database screenshot
+
+![Database screenshot](database-screenshot.png)
+
+---
+
 ## Notes
 
-- Data is stored **in memory only**, so all tasks are lost when the server restarts.
+- Data is persisted in a SQLite database (`tasks.db`), so tasks survive server restarts.
+- All database queries use parameterized placeholders (`?`) to prevent SQL injection.
 - Built with **Python 3** and **FastAPI**.
-- The API follows the official FastAPI "First Steps" tutorial structure while implementing a complete CRUD interface for managing tasks.
+- The API follows the official FastAPI "First Steps" tutorial structure while implementing a complete CRUD interface for managing tasks, now backed by SQLite instead of an in-memory list.
